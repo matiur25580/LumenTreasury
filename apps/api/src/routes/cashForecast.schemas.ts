@@ -3,7 +3,7 @@ const id=z.string().regex(/^[a-f\d]{24}$/i);
 const date=z.string().datetime({offset:true});
 export const cashSnapshotSchema=z.object({
  bankAccountId:id,snapshotDate:date,balance:z.string().regex(/^-?\d{1,15}(?:\.\d{1,4})?$/),
- source:z.enum(["manual","reconciled","bank_statement"]).default("manual"),
+ source:z.literal("manual").default("manual"),
  note:z.string().trim().max(500).optional().default("")
 }).strict();
 export const cashFlowSchema=z.object({
