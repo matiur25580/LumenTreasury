@@ -60,8 +60,8 @@ export default function App() {
       if (!refreshResponse.ok) return;
       const refreshed = await readJson<{ data: { accessToken: string } }>(refreshResponse);
       const profileResponse = await fetch(API + "/auth/me", { credentials: "include", headers: { Authorization: "Bearer " + refreshed.data.accessToken } });
-      const profile = await readJson<{ data: { user: User; organizations: Organization[] } }>(profileResponse);
-      const next = { accessToken: refreshed.data.accessToken, user: profile.data.user, organizations: profile.data.organizations };
+      const profile = await readJson<{ data: { user: { _id: string; email: string; fullName: string }; organizations: Organization[] } }>(profileResponse);
+      const next = { accessToken: refreshed.data.accessToken, user: { id: profile.data.user._id, email: profile.data.user.email, fullName: profile.data.user.fullName }, organizations: profile.data.organizations };
       setSession(next);
       setOrganizationId(next.organizations[0]?.id ?? "");
     } catch { /* No valid refresh cookie: show sign-in. */ }
