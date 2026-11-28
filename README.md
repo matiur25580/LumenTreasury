@@ -8,6 +8,15 @@ LumenTreasury is a MERN-based enterprise treasury workspace for multi-entity org
 
 > **Development status:** Early development. The current interface is a foundation preview, not a production financial system. Initial releases use synthetic/demo data and simulated bank/payment integrations. No real funds are moved.
 
+## Delivered milestones
+
+### 04 — Cash position ledger (in progress on a feature branch)
+- Decimal128-backed manual cash snapshots linked to active tenant-owned bank accounts.
+- Currency-separated latest-position summaries; balances from different currencies are never combined.
+- Immutable snapshot metadata, actor attribution, append-only audit events and idempotent submission keys.
+- Authenticated, tenant-scoped, paginated position history and responsive treasury workspace.
+- No bank connectivity, statement ingestion or payment execution is claimed.
+
 ## Current foundation
 
 - Email/password identity with bcrypt password hashing, short-lived JWT access tokens, and rotating opaque refresh sessions in HttpOnly cookies.
@@ -43,9 +52,9 @@ Requirements: Node.js 20.11+, npm 10+, and Docker Compose.
 ## Roadmap
 
 1. Enterprise foundation: monorepo, API/web shells, configuration, health checks, Docker, CI, and engineering standards.
-2. Identity and tenancy: authentication, organizations, memberships, RBAC, tenant isolation, audit events (initial implementation in progress).
+2. Identity and tenancy: authentication, organizations, memberships, RBAC, tenant isolation, audit events (API foundation implemented; web session workflow is being connected).
 3. Treasury master data: entities, bank registry, accounts, currencies, account ownership (initial registry APIs implemented).
-4. Transaction intelligence: statement imports, normalized transactions, reconciliation, cash positions.
+4. Cash position ledger: decimal-safe manual snapshots, tenant-scoped history, idempotent writes and currency-separated summaries (in progress).
 5. Treasury command center: dashboards, reporting, realtime updates.
 6. Cash forecasting and scenario planning.
 7. Liquidity and working-capital intelligence.
