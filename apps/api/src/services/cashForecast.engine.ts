@@ -26,7 +26,7 @@ export function projectCashForecast(input: {
   const byDate = new Map<string, { inflows: Decimal; outflows: Decimal }>();
   const endDate = new Date(input.asOfDate.getTime() + input.horizonDays * 86_400_000);
   for (const flow of input.cashFlows) {
-    const dueDate = new Date(flow.dueDate);
+    const dueDate = flow.dueDate instanceof Date ? flow.dueDate : new Date(flow.dueDate);
     if (!Number.isFinite(dueDate.getTime()) || dueDate <= input.asOfDate || dueDate > endDate) continue;
     const key = dueDate.toISOString().slice(0, 10);
     const day = byDate.get(key) ?? { inflows: new Decimal(0), outflows: new Decimal(0) };
@@ -43,7 +43,7 @@ export function projectCashForecast(input: {
   let lowest = running;
   let shortfallDays = 0;
   for (let dayIndex = 1; dayIndex <= input.horizonDays; dayIndex += 1) {
-    const date = new Date(input.asOfDate);
+    const date = new Date(input.asOfDate.getTime());
     date.setUTCDate(date.getUTCDate() + dayIndex);
     const day = byDate.get(date.toISOString().slice(0, 10)) ?? { inflows: new Decimal(0), outflows: new Decimal(0) };
     const opening = running;
