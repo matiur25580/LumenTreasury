@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Activity, CalendarClock, Plus, RefreshCw, ShieldAlert, TrendingDown, TrendingUp } from "lucide-react";
 
 type Account = { _id: string; accountName: string; accountReference: string; currency: string; legalEntityId: string | { _id: string; name: string; code: string } };
@@ -58,7 +58,7 @@ export default function CashForecastWorkspace({organizationId,accessToken,role,o
  },[request]);
  useEffect(()=>{void load();},[load]);
 
- const saveSnapshot=async(e:React.FormEvent)=>{
+ const saveSnapshot=async(e:FormEvent)=>{
   e.preventDefault();setBusy(true);setError("");setNotice("");
   try{await request("/treasury/cash-snapshots",{method:"POST",body:JSON.stringify({bankAccountId:snapshot.accountId,snapshotDate:new Date(snapshot.snapshotDate).toISOString(),balance:snapshot.balance,source:"manual",note:snapshot.note})});setNotice("Manual cash snapshot recorded. It is operator-entered, not bank-verified.");setSnapshot(v=>({...v,balance:"",note:""}));await load();}
   catch(e){setError(e instanceof Error?e.message:"Unable to record snapshot.");}finally{setBusy(false);}
