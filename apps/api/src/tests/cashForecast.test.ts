@@ -65,7 +65,7 @@ describe("cash forecast input schemas", () => {
     const valid = { bankAccountId: "65a000000000000000000001", legalEntityId: "65a000000000000000000002", direction: "outflow", amount: "100.00", dueDate: "2027-01-10T00:00:00.000Z", category: "supplier_payment", description: "Supplier invoice" };
     assert.equal(cashFlowSchema.safeParse(valid).success, true);
     assert.equal(cashFlowSchema.safeParse({ ...valid, amount: "0" }).success, false);
-    assert.equal(cashFlowSchema.safeParse({ ...valid, amount: "1e6" }).success, false);
+    assert.equal(cashFlowSchema.safeParse({ ...valid, amount: "1000000000000000" }).success, false);
   });
 
   it("bounds forecast horizons and multipliers", () => {
