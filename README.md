@@ -30,6 +30,8 @@ LumenTreasury is a MERN-based enterprise treasury workspace for multi-entity org
 - npm workspaces and GitHub Actions typecheck/build pipeline.
 - Responsive dark enterprise interface with clearly labelled demo-only state.
 
+- Cash position ledger: decimal-safe manual snapshots, idempotent tenant-scoped writes, currency-separated summaries and audit events (Milestone 4).
+
 ## Local development
 
 Requirements: Node.js 20.11+, npm 10+, and Docker Compose.
@@ -63,6 +65,8 @@ Requirements: Node.js 20.11+, npm 10+, and Docker Compose.
 10. Payment governance and simulated execution.
 11. Decision intelligence and anomaly detection.
 12. Integrations, hardening, deployment, and operational readiness.
+
+- Cash position ledger: docs/cash-position-ledger.md
 
 ## Security principles
 
