@@ -48,7 +48,7 @@ describe("cash forecast projection engine", () => {
   it("ignores flows outside the forecast horizon", () => {
     const result = projectCashForecast({
       ...base,
-      cashFlows: [{ dueDate: "2027-01-20T08:00:00.000Z", direction: "inflow", amount: "500", status: "confirmed", confidencePct: 100 }],
+      cashFlows: [{ dueDate: "2027-01-08T00:00:00.000Z", direction: "inflow", amount: "500", status: "confirmed", confidencePct: 100 }],
     });
     assert.equal(result.endingBalance, "1000.0000");
   });
