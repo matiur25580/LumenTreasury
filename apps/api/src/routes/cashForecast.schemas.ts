@@ -8,7 +8,7 @@ export const cashSnapshotSchema=z.object({
 }).strict();
 export const cashFlowSchema=z.object({
  bankAccountId:id,legalEntityId:id,direction:z.enum(["inflow","outflow"]),
- amount:z.string().regex(/^\d{1,15}(?:\.\d{1,4})?$/),
+ amount:z.string().regex(/^(?=.*[1-9])\d{1,15}(?:\.\d{1,4})?$/),
  dueDate:date,category:z.enum(["customer_receipt","supplier_payment","payroll","tax","debt_service","capital_expenditure","other"]),
  counterparty:z.string().trim().max(180).optional().default(""),
  description:z.string().trim().min(3).max(500),
