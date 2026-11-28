@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { projectCashForecast } from "./cashForecast.engine.js";
 import {Types} from "mongoose";
 import {BankAccount} from "../models/BankAccount.js";
 import {LegalEntity} from "../models/LegalEntity.js";
@@ -17,7 +18,7 @@ const validId=(value:string)=>Types.ObjectId.isValid(value);
 const money=(value:Decimal)=>value.toFixed(4);
 const audit=(org:string,actor:string,action:string,type:string,id:string,metadata:Record<string,unknown>={})=>AuditEvent.create({organizationId:org,actorUserId:actor,action,resourceType:type,resourceId:id,metadata});
 
-export async function createCashSnapshot(org:string,actor:string,input:{bankAccountId:string;snapshotDate:string;balance:string;source:"manual"|"reconciled"|"bank_statement";note:string}){
+export async function createCashSnapshot(org:string,actor:string,input:{bankAccountId:string;snapshotDate:string;balance:string;source:"manual";note:string}){
  if(!validId(input.bankAccountId))fail(400,"INVALID_BANK_ACCOUNT","A valid bank account identifier is required.");
  let balance:Decimal;
  try{balance=new Decimal(input.balance);}catch{fail(400,"INVALID_BALANCE","Enter a valid decimal cash balance.");}
@@ -114,33 +115,19 @@ export async function generateForecast(org:string,actor:string,input:{scenarioId
  }
  const endDate=new Date(asOfDate.getTime()+scenario.horizonDays*86_400_000);
  const cashFlows=await CashFlowItem.find({organizationId:org,bankAccountId:input.bankAccountId,status:{$in:["planned","confirmed"]},dueDate:{$gt:asOfDate,$lte:endDate}}).sort({dueDate:1}).lean();
- const byDate=new Map<string,{inflows:Decimal;outflows:Decimal}>();
- for(const flow of cashFlows){
-  const key=new Date(flow.dueDate).toISOString().slice(0,10);
-  const day=byDate.get(key)??{inflows:new Decimal(0),outflows:new Decimal(0)};
-  const confidence=scenario.applyConfidenceWeighting?(flow.status==="confirmed"?100:flow.confidencePct):100;
-  const multiplier=flow.direction==="inflow"?scenario.inflowMultiplier:scenario.outflowMultiplier;
-  const effective=new Decimal(flow.amount.toString()).mul(confidence).div(100).mul(multiplier);
-  if(flow.direction==="inflow")day.inflows=day.inflows.plus(effective);else day.outflows=day.outflows.plus(effective);
-  byDate.set(key,day);
- }
- const points:Array<{date:Date;openingBalance:string;inflows:string;outflows:string;closingBalance:string}>=[];
- let running=opening,lowest=opening,shortfallDays=0;
- for(let dayIndex=1;dayIndex<=scenario.horizonDays;dayIndex++){
-  const date=new Date(asOfDate);date.setUTCDate(date.getUTCDate()+dayIndex);
-  const day=byDate.get(date.toISOString().slice(0,10))??{inflows:new Decimal(0),outflows:new Decimal(0)};
-  const dayOpening=running;running=running.plus(day.inflows).minus(day.outflows);
-  if(running.lt(lowest))lowest=running;
-  if(running.lt(0))shortfallDays++;
-  points.push({date,openingBalance:money(dayOpening),inflows:money(day.inflows),outflows:money(day.outflows),closingBalance:money(running)});
- }
+ const projection=projectCashForecast({
+  asOfDate,horizonDays:scenario.horizonDays,openingBalance:opening.toFixed(4),
+  cashFlows:cashFlows.map(flow=>({dueDate:flow.dueDate,direction:flow.direction,amount:flow.amount.toString(),status:flow.status,confidencePct:flow.confidencePct})),
+  inflowMultiplier:scenario.inflowMultiplier,outflowMultiplier:scenario.outflowMultiplier,applyConfidenceWeighting:scenario.applyConfidenceWeighting
+ });
+ const {points,endingBalance,lowestBalance,shortfallDays}=projection;
  const run=await ForecastRun.create({
   organizationId:org,scenarioId:scenario._id,bankAccountId:input.bankAccountId,currency:account.currency,asOfDate,
-  horizonDays:scenario.horizonDays,startingBalance:money(opening),endingBalance:money(running),lowestBalance:money(lowest),shortfallDays,points,
+  horizonDays:scenario.horizonDays,startingBalance:money(opening),endingBalance,lowestBalance,shortfallDays,points,
   assumptions:{snapshotId:String(snapshot._id),snapshotDate:snapshot.snapshotDate,transactionCount:transactions.length,cashFlowItemCount:cashFlows.length,inflowMultiplier:scenario.inflowMultiplier,outflowMultiplier:scenario.outflowMultiplier,applyConfidenceWeighting:scenario.applyConfidenceWeighting},
   generatedBy:actor,generatedAt:new Date()
  });
- await audit(org,actor,"treasury.forecast.generated","forecast_run",String(run._id),{scenarioId:String(scenario._id),bankAccountId:input.bankAccountId,shortfallDays,endingBalance:money(running)});
+ await audit(org,actor,"treasury.forecast.generated","forecast_run",String(run._id),{scenarioId:String(scenario._id),bankAccountId:input.bankAccountId,shortfallDays,endingBalance});
  return run;
 }
 
