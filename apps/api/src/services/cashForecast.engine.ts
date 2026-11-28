@@ -28,7 +28,7 @@ export function projectCashForecast(input: {
   const endDate = new Date(startDay + input.horizonDays * 86_400_000);
   for (const flow of input.cashFlows) {
     const dueDate = flow.dueDate instanceof Date ? flow.dueDate : new Date(flow.dueDate);
-    if (!Number.isFinite(dueDate.getTime()) || dueDate <= input.asOfDate || dueDate > endDate) continue;
+    if (!Number.isFinite(dueDate.getTime()) || dueDate <= input.asOfDate || dueDate >= endDate) continue;
     const key = dueDate.toISOString().slice(0, 10);
     const day = byDate.get(key) ?? { inflows: new Decimal(0), outflows: new Decimal(0) };
     const confidence = input.applyConfidenceWeighting ? (flow.status === "confirmed" ? 100 : flow.confidencePct) : 100;
