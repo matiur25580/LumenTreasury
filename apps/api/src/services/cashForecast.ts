@@ -15,7 +15,6 @@ export class ForecastError extends Error{
 }
 const fail=(status:number,code:string,message:string):never=>{throw new ForecastError(status,code,message);};
 const validId=(value:string)=>Types.ObjectId.isValid(value);
-const money=(value:Decimal)=>value.toFixed(4);
 const audit=(org:string,actor:string,action:string,type:string,id:string,metadata:Record<string,unknown>={})=>AuditEvent.create({organizationId:org,actorUserId:actor,action,resourceType:type,resourceId:id,metadata});
 
 export async function createCashSnapshot(org:string,actor:string,input:{bankAccountId:string;snapshotDate:string;balance:string;source:"manual";note:string}){
