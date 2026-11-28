@@ -101,9 +101,9 @@ export async function generateForecast(org:string,actor:string,input:{scenarioId
   ForecastScenario.findOne({_id:input.scenarioId,organizationId:org,status:"active"}).lean(),
   BankAccount.findOne({_id:input.bankAccountId,organizationId:org,status:"active"}).select("_id currency legalEntityId").lean()
  ]);
- if(!scenario||!account)fail(404,"FORECAST_REFERENCE_NOT_FOUND","An active scenario and bank account in this organization are required.");
+ if(!scenario||!account) throw new ForecastError(404,"FORECAST_REFERENCE_NOT_FOUND","An active scenario and bank account in this organization are required.");
  const snapshot=await CashBalanceSnapshot.findOne({organizationId:org,bankAccountId:input.bankAccountId,snapshotDate:{$lte:asOfDate}}).sort({snapshotDate:-1}).lean();
- if(!snapshot)fail(409,"CASH_SNAPSHOT_REQUIRED","Record a verified cash balance snapshot on or before the forecast as-of date first.");
+ if(!snapshot) throw new ForecastError(409,"CASH_SNAPSHOT_REQUIRED","Record a manual cash balance snapshot on or before the forecast as-of date first.");
  if(snapshot.currency!==account.currency)fail(409,"SNAPSHOT_CURRENCY_MISMATCH","The latest cash snapshot currency does not match the bank account.");
  const transactions=await TreasuryTransaction.find({organizationId:org,bankAccountId:input.bankAccountId,bookingDate:{$gt:snapshot.snapshotDate,$lte:asOfDate}}).select("amount direction").lean();
  let opening=new Decimal(snapshot.balance.toString());
