@@ -54,7 +54,6 @@ export async function createCashFlowItem(org:string,actor:string,input:{
  ]);
  if(!account||!entity)fail(404,"CASH_FLOW_REFERENCE_NOT_FOUND","An active bank account and legal entity in this organization are required.");
  if(String(account.legalEntityId)!==input.legalEntityId)fail(400,"LEGAL_ENTITY_MISMATCH","The selected bank account does not belong to the selected legal entity.");
- if(account.currency!==entity.functionalCurrency)fail(400,"CURRENCY_MISMATCH","This forecast requires the bank account and legal entity functional currencies to match.");
  const row=await CashFlowItem.create({...input,organizationId:org,amount:amount!.toFixed(4),currency:account.currency,dueDate,createdBy:actor,updatedBy:actor});
  await audit(org,actor,"treasury.cash_flow.created","cash_flow_item",String(row._id),{direction:row.direction,amount:row.amount.toString(),currency:row.currency,dueDate:row.dueDate});
  return row;
