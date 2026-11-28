@@ -113,7 +113,7 @@ export async function generateForecast(org:string,actor:string,input:{scenarioId
  }
  const forecastStartDay=Date.UTC(asOfDate.getUTCFullYear(),asOfDate.getUTCMonth(),asOfDate.getUTCDate());
  const endDate=new Date(forecastStartDay+scenario.horizonDays*86_400_000);
- const cashFlows=await CashFlowItem.find({organizationId:org,bankAccountId:input.bankAccountId,status:{$in:["planned","confirmed"]},dueDate:{$gt:asOfDate,$lte:endDate}}).sort({dueDate:1}).lean();
+ const cashFlows=await CashFlowItem.find({organizationId:org,bankAccountId:input.bankAccountId,status:{$in:["planned","confirmed"]},dueDate:{$gt:asOfDate,$lt:endDate}}).sort({dueDate:1}).lean();
  const projection=projectCashForecast({
   asOfDate,horizonDays:scenario.horizonDays,openingBalance:opening.toFixed(4),
   cashFlows:cashFlows.map(flow=>({dueDate:flow.dueDate,direction:flow.direction,amount:flow.amount.toString(),status:flow.status,confidencePct:flow.confidencePct})),
