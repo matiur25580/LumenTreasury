@@ -1,4 +1,4 @@
-import Decimal from "decimal.js";
+import { Decimal } from "decimal.js";
 import { projectCashForecast } from "./cashForecast.engine.js";
 import {Types} from "mongoose";
 import {BankAccount} from "../models/BankAccount.js";
@@ -48,7 +48,7 @@ export async function createCashFlowItem(org:string,actor:string,input:{
  if(!amount!.isFinite()||amount!.lte(0)||amount!.decimalPlaces()>4)fail(400,"INVALID_CASH_FLOW_AMOUNT","Cash flow amount must be positive with no more than four decimal places.");
  const dueDate=new Date(input.dueDate);
  if(!Number.isFinite(dueDate.getTime())||dueDate<new Date(new Date().toISOString().slice(0,10)))fail(400,"INVALID_DUE_DATE","Cash flow due date must be today or later.");
- const [account,entity]=await Promise.all([
+ const [account,entity]: [any, any]=await Promise.all([
   BankAccount.findOne({_id:input.bankAccountId,organizationId:org,status:"active"}).select("_id currency legalEntityId").lean(),
   LegalEntity.findOne({_id:input.legalEntityId,organizationId:org,status:"active"}).select("_id functionalCurrency").lean()
  ]);
@@ -97,12 +97,12 @@ export async function generateForecast(org:string,actor:string,input:{scenarioId
  if(!validId(input.scenarioId)||!validId(input.bankAccountId))fail(400,"INVALID_FORECAST_REFERENCE","Valid scenario and bank account identifiers are required.");
  const asOfDate=input.asOfDate?new Date(input.asOfDate):new Date();
  if(!Number.isFinite(asOfDate.getTime())||asOfDate>new Date())fail(400,"INVALID_AS_OF_DATE","Forecast as-of date must be valid and cannot be in the future.");
- const [scenario,account]=await Promise.all([
+ const [scenario,account]: [any, any]=await Promise.all([
   ForecastScenario.findOne({_id:input.scenarioId,organizationId:org,status:"active"}).lean(),
   BankAccount.findOne({_id:input.bankAccountId,organizationId:org,status:"active"}).select("_id currency legalEntityId").lean()
  ]);
  if(!scenario||!account) throw new ForecastError(404,"FORECAST_REFERENCE_NOT_FOUND","An active scenario and bank account in this organization are required.");
- const snapshot=await CashBalanceSnapshot.findOne({organizationId:org,bankAccountId:input.bankAccountId,snapshotDate:{$lte:asOfDate}}).sort({snapshotDate:-1}).lean();
+ const snapshot: any=await CashBalanceSnapshot.findOne({organizationId:org,bankAccountId:input.bankAccountId,snapshotDate:{$lte:asOfDate}}).sort({snapshotDate:-1}).lean();
  if(!snapshot) throw new ForecastError(409,"CASH_SNAPSHOT_REQUIRED","Record a manual cash balance snapshot on or before the forecast as-of date first.");
  if(snapshot.currency!==account.currency)fail(409,"SNAPSHOT_CURRENCY_MISMATCH","The latest cash snapshot currency does not match the bank account.");
  const transactions=await TreasuryTransaction.find({organizationId:org,bankAccountId:input.bankAccountId,bookingDate:{$gt:snapshot.snapshotDate,$lte:asOfDate}}).select("amount direction").lean();
