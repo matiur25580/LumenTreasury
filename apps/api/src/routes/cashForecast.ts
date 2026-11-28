@@ -15,6 +15,7 @@ export const cashForecastRouter = Router();
 cashForecastRouter.use(authenticate);
 
 type Handler = (request: Request, response: Response) => Promise<void>;
+function routeParam(value: string | string[] | undefined): string { return typeof value === "string" ? value : ""; }
 function wrap(handler: Handler) {
   return (request: Request, response: Response, next: NextFunction) => {
     void handler(request, response).catch(error => {
@@ -48,7 +49,7 @@ cashForecastRouter.post("/cash-snapshots", allowRoles("owner", "admin", "treasur
 
 cashForecastRouter.get("/accounts/:bankAccountId/cash-snapshots", allowRoles(), wrap(async (request, response) => {
   const ctx = context(request);
-  const snapshots = await listCashSnapshots(ctx.organizationId, request.params.bankAccountId);
+  const snapshots = await listCashSnapshots(ctx.organizationId, routeParam(request.params.bankAccountId));
   response.json({ data: snapshots });
 }));
 
@@ -72,7 +73,7 @@ cashForecastRouter.patch("/cash-flows/:id/status", allowRoles("owner", "admin", 
   const parsed = cashFlowStatusSchema.safeParse(request.body);
   if (!parsed.success) { invalid(response, "A valid cash flow status is required.", parsed.error.flatten()); return; }
   const ctx = context(request);
-  const item = await updateCashFlowStatus(ctx.organizationId, ctx.actorId, request.params.id, parsed.data.status);
+  const item = await updateCashFlowStatus(ctx.organizationId, ctx.actorId, routeParam(request.params.id), parsed.data.status);
   response.json({ data: item });
 }));
 
@@ -105,5 +106,5 @@ cashForecastRouter.get("/forecast-runs", allowRoles(), wrap(async (request, resp
 
 cashForecastRouter.get("/forecast-runs/:id", allowRoles(), wrap(async (request, response) => {
   const ctx = context(request);
-  response.json({ data: await getForecastRun(ctx.organizationId, request.params.id) });
+  response.json({ data: await getForecastRun(ctx.organizationId, routeParam(request.params.id)) });
 }));
