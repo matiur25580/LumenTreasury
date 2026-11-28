@@ -24,7 +24,7 @@ export async function createCashSnapshot(org:string,actor:string,input:{bankAcco
  if(!balance!.isFinite()||balance!.decimalPlaces()>4)fail(400,"INVALID_BALANCE","Cash balance must be finite with no more than four decimal places.");
  const snapshotDate=new Date(input.snapshotDate);
  if(!Number.isFinite(snapshotDate.getTime())||snapshotDate>new Date())fail(400,"INVALID_SNAPSHOT_DATE","Snapshot date must be valid and cannot be in the future.");
- const account=await BankAccount.findOne({_id:input.bankAccountId,organizationId:org,status:"active"}).select("_id currency").lean();
+ const account: any=await BankAccount.findOne({_id:input.bankAccountId,organizationId:org,status:"active"}).select("_id currency").lean();
  if(!account)fail(404,"BANK_ACCOUNT_NOT_FOUND","An active bank account in this organization was not found.");
  const row=await CashBalanceSnapshot.create({organizationId:org,bankAccountId:input.bankAccountId,snapshotDate,balance:balance!.toFixed(4),currency:account.currency,source:input.source,note:input.note,recordedBy:actor});
  await audit(org,actor,"treasury.cash_snapshot.created","cash_balance_snapshot",String(row._id),{bankAccountId:input.bankAccountId,currency:account.currency,snapshotDate:input.snapshotDate});
