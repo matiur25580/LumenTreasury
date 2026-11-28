@@ -24,7 +24,8 @@ export function projectCashForecast(input: {
   applyConfidenceWeighting: boolean;
 }) {
   const byDate = new Map<string, { inflows: Decimal; outflows: Decimal }>();
-  const endDate = new Date(input.asOfDate.getTime() + input.horizonDays * 86_400_000);
+  const startDay = Date.UTC(input.asOfDate.getUTCFullYear(), input.asOfDate.getUTCMonth(), input.asOfDate.getUTCDate());
+  const endDate = new Date(startDay + input.horizonDays * 86_400_000);
   for (const flow of input.cashFlows) {
     const dueDate = flow.dueDate instanceof Date ? flow.dueDate : new Date(flow.dueDate);
     if (!Number.isFinite(dueDate.getTime()) || dueDate <= input.asOfDate || dueDate > endDate) continue;
@@ -42,9 +43,8 @@ export function projectCashForecast(input: {
   let running = new Decimal(input.openingBalance);
   let lowest = running;
   let shortfallDays = 0;
-  for (let dayIndex = 1; dayIndex <= input.horizonDays; dayIndex += 1) {
-    const date = new Date(input.asOfDate.getTime());
-    date.setUTCDate(date.getUTCDate() + dayIndex);
+  for (let dayIndex = 0; dayIndex < input.horizonDays; dayIndex += 1) {
+    const date = new Date(startDay + dayIndex * 86_400_000);
     const day = byDate.get(date.toISOString().slice(0, 10)) ?? { inflows: new Decimal(0), outflows: new Decimal(0) };
     const opening = running;
     running = running.plus(day.inflows).minus(day.outflows);
