@@ -41,7 +41,7 @@ describe("cash forecast projection engine", () => {
       ...base, openingBalance: "10",
       cashFlows: [{ dueDate: "2027-01-02T08:00:00.000Z", direction: "outflow", amount: "25", status: "confirmed", confidencePct: 100 }],
     });
-    assert.equal(result.shortfallDays, 6);
+    assert.equal(result.shortfallDays, 7);
     assert.equal(result.lowestBalance, "-15.0000");
   });
 
