@@ -63,6 +63,8 @@ Requirements: Node.js 20.11+, npm 10+, and Docker Compose.
 11. Decision intelligence and anomaly detection.
 12. Integrations, hardening, deployment, and operational readiness.
 
+- Cash forecasting and scenario planning: docs/cash-forecast.md
+
 ## Security principles
 
 - Enforce tenant scope on the server; never trust a tenant identifier supplied by the client.
