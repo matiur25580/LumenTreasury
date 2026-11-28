@@ -1,4 +1,4 @@
-import Decimal from "decimal.js";
+import { Decimal } from "decimal.js";
 
 export type ForecastCashFlow = {
   dueDate: Date | string;
