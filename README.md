@@ -6,7 +6,7 @@ See every balance. Anticipate every risk. Make smarter financial decisions.
 
 LumenTreasury is a MERN-based enterprise treasury workspace for multi-entity organizations. It is designed to consolidate cash visibility, model liquidity scenarios, govern treasury workflows, and provide explainable decision support.
 
-> **Development status:** Early development. The current interface is a foundation preview, not a production financial system. Initial releases use synthetic/demo data and simulated bank/payment integrations. No real funds are moved.
+> **Development status:** Milestones 1–6 are implemented across the default and stacked feature branches. Milestone 7 exposes the cash snapshot, planned cash flow, scenario and forecast engine through tenant-scoped APIs and a responsive workspace. The full M4–M7 stack is still awaiting dependency-ordered integration into main. Synthetic/demo data only; no real funds are moved.
 
 ## Current foundation
 
@@ -31,6 +31,14 @@ Requirements: Node.js 20.11+, npm 10+, and Docker Compose.
 4. Start API and web with: npm run dev
 5. Open http://localhost:5173; API health is at http://localhost:4000/api/v1/health.
 
+## Delivered milestones
+
+- M1–M3: identity, tenant memberships, RBAC, legal entities, banks and bank accounts.
+- M4: CSV statement import validation, idempotent transaction ingestion, categorization and reconciliation references.
+- M5: transaction workspace with tenant-scoped ledger and operator controls.
+- M6: Decimal128 cash snapshots, planned cash-flow items, versioned scenario assumptions and deterministic forecast calculation service.
+- M7 (in progress): tenant-scoped forecast APIs, responsive snapshot/cash-flow/scenario workspace, forecast run history and deterministic engine tests.
+
 ## Planned product capabilities
 
 - Consolidated cash positions across legal entities, bank accounts, and currencies.
@@ -47,7 +55,7 @@ Requirements: Node.js 20.11+, npm 10+, and Docker Compose.
 3. Treasury master data: entities, bank registry, accounts, currencies, account ownership.
 4. Transaction intelligence: statement imports, normalized transactions, reconciliation workflow (initial API implementation in progress).
 5. Treasury command center: dashboards, reporting, realtime updates.
-6. Cash forecasting and scenario planning.
+6. Cash forecasting and scenario planning: projection service implemented on a stacked branch; API/UI workspace is being completed in M7.
 7. Liquidity and working-capital intelligence.
 8. FX exposure and financial risk.
 9. Debt and investment management.
