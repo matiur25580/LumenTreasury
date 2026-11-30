@@ -248,8 +248,6 @@ The GitHub Actions workflow installs dependencies, runs API unit tests, typechec
 
 ## Documentation
 
-- [Cash forecasting and scenario planning](docs/cash-forecast.md) — proposed in open PR #7; not yet integrated into `main`.
-
 - [Identity and tenancy](docs/identity-and-tenancy.md)
 - [Treasury master data API](docs/treasury-master-data.md)
 - [Transaction intelligence](docs/transaction-intelligence.md)
