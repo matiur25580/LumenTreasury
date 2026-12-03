@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import {Router} from "express";
 import multer from "multer";
 import {parse} from "csv-parse/sync";
@@ -17,7 +18,10 @@ const objectId=z.string().regex(/^[a-f\d]{24}$/i);
 const categories=["uncategorized","customer_receipt","supplier_payment","payroll","tax","fees","interest","transfer","other"] as const;
 const org=(r:TenantRequest)=>r.tenant!.organizationId;
 const actor=(r:TenantRequest)=>r.auth!.userId;
-const audit=(r:TenantRequest,action:string,type:string,id:string,metadata:Record<string,unknown>={})=>AuditEvent.create({organizationId:org(r),actorUserId:actor(r),action,resourceType:type,resourceId:id,metadata,ipAddress:r.ip});
+const audit=(r:TenantRequest,action:string,type:string,id:string,metadata:Record<string,unknown>={},session?:mongoose.ClientSession)=>{
+ const event={organizationId:org(r),actorUserId:actor(r),action,resourceType:type,resourceId:id,metadata,ipAddress:r.ip};
+ return session?AuditEvent.create([event],{session}):AuditEvent.create(event);
+};
 const fail=(res:import("express").Response,code:string,message:string,status=400)=>res.status(status).json({error:{code,message}});
 transactionIntelligenceRouter.post("/imports",allowRoles("owner","admin","treasury_manager","analyst"),upload.single("file"),async(req,res,next)=>{
  try{
@@ -46,20 +50,40 @@ transactionIntelligenceRouter.get("/imports",allowRoles(),async(req,res,next)=>{
  res.json({data:items,pagination:{page,limit,total,pages:Math.ceil(total/limit)}});}catch(e){next(e);}
 });
 transactionIntelligenceRouter.post("/imports/:id/commit",allowRoles("owner","admin","treasury_manager"),async(req,res,next)=>{
- try{if(!objectId.safeParse(req.params.id).success){fail(res,"INVALID_IMPORT_ID","Invalid import ID");return;}
- const r=req as TenantRequest,batch=await StatementImport.findOne({_id:req.params.id,organizationId:org(r)});
- if(!batch){fail(res,"IMPORT_NOT_FOUND","Statement import not found",404);return;}
- if(batch.status==="completed"){res.json({data:{id:batch._id,status:batch.status,importedRows:batch.importedRows,duplicateRows:batch.duplicateRows,idempotentReplay:true}});return;}
- if(batch.status!=="validated"){fail(res,"IMPORT_NOT_COMMITTABLE","Only validated imports can be committed",409);return;}
- let importedRows=0,duplicateRows=0;
- for(const row of batch.rows as any[]){
-  const result=await TreasuryTransaction.updateOne({organizationId:org(r),bankAccountId:batch.bankAccountId,dedupeKey:row.dedupeKey},{$setOnInsert:{organizationId:org(r),bankAccountId:batch.bankAccountId,statementImportId:batch._id,dedupeKey:row.dedupeKey,bookingDate:row.bookingDate,valueDate:row.valueDate,description:row.description,counterparty:row.counterparty,externalReference:row.externalReference,currency:row.currency,amount:row.amount,direction:row.direction,category:"uncategorized",reconciliationStatus:"unmatched"}},{upsert:true});
-  if(result.upsertedCount)importedRows++;else duplicateRows++;
- }
- batch.status="completed";batch.importedRows=importedRows;batch.duplicateRows=duplicateRows;batch.completedAt=new Date();await batch.save();
- await audit(r,"transactions.statement.committed","statement_import",String(batch._id),{importedRows,duplicateRows});
- res.json({data:{id:batch._id,status:batch.status,importedRows,duplicateRows}});
+ let session:mongoose.ClientSession|undefined;
+ try{
+  if(!objectId.safeParse(req.params.id).success){fail(res,"INVALID_IMPORT_ID","Invalid import ID");return;}
+  const r=req as TenantRequest;
+  let outcome:any;
+  session=await mongoose.startSession();
+  await session.withTransaction(async()=>{
+   const batch=await StatementImport.findOne({_id:req.params.id,organizationId:org(r)}).session(session!);
+   if(!batch){outcome={kind:"not_found"};return;}
+   if(batch.status==="completed"){outcome={kind:"completed",id:batch._id,status:batch.status,importedRows:batch.importedRows,duplicateRows:batch.duplicateRows};return;}
+   if(batch.status!=="validated"){outcome={kind:"not_committable"};return;}
+   let importedRows=0,duplicateRows=0;
+   for(const row of batch.rows as any[]){
+    const result=await TreasuryTransaction.updateOne(
+     {organizationId:org(r),bankAccountId:batch.bankAccountId,dedupeKey:row.dedupeKey},
+     {$setOnInsert:{organizationId:org(r),bankAccountId:batch.bankAccountId,statementImportId:batch._id,dedupeKey:row.dedupeKey,bookingDate:row.bookingDate,valueDate:row.valueDate,description:row.description,counterparty:row.counterparty,externalReference:row.externalReference,currency:row.currency,amount:row.amount,direction:row.direction,category:"uncategorized",reconciliationStatus:"unmatched"}},
+     {upsert:true,session}
+    );
+    if(result.upsertedCount)importedRows++;else duplicateRows++;
+   }
+   batch.status="completed";batch.importedRows=importedRows;batch.duplicateRows=duplicateRows;batch.completedAt=new Date();
+   await batch.save({session});
+   await audit(r,"transactions.statement.committed","statement_import",String(batch._id),{importedRows,duplicateRows},session);
+   outcome={kind:"completed",id:batch._id,status:batch.status,importedRows,duplicateRows};
+  });
+  if(outcome?.kind==="not_found"){fail(res,"IMPORT_NOT_FOUND","Statement import not found",404);return;}
+  if(outcome?.kind==="not_committable"){fail(res,"IMPORT_NOT_COMMITTABLE","Only validated imports can be committed",409);return;}
+  if(outcome?.kind==="completed"){
+   res.json({data:{id:outcome.id,status:outcome.status,importedRows:outcome.importedRows,duplicateRows:outcome.duplicateRows,...(outcome.alreadyCompleted?{idempotentReplay:true}:{})}});
+   return;
+  }
+  throw new Error("Statement import transaction completed without a result.");
  }catch(e){next(e);}
+ finally{if(session)await session.endSession();}
 });
 transactionIntelligenceRouter.get("/transactions",allowRoles(),async(req,res,next)=>{
  try{const r=req as TenantRequest,page=Math.max(1,parseInt(String(req.query.page??"1"),10)||1),limit=Math.min(100,Math.max(1,parseInt(String(req.query.limit??"25"),10)||25)),filter:Record<string,unknown>={organizationId:org(r)};
