@@ -59,7 +59,7 @@ transactionIntelligenceRouter.post("/imports/:id/commit",allowRoles("owner","adm
   await session.withTransaction(async()=>{
    const batch=await StatementImport.findOne({_id:req.params.id,organizationId:org(r)}).session(session!);
    if(!batch){outcome={kind:"not_found"};return;}
-   if(batch.status==="completed"){outcome={kind:"completed",id:batch._id,status:batch.status,importedRows:batch.importedRows,duplicateRows:batch.duplicateRows};return;}
+   if(batch.status==="completed"){outcome={kind:"completed",alreadyCompleted:true,id:batch._id,status:batch.status,importedRows:batch.importedRows,duplicateRows:batch.duplicateRows};return;}
    if(batch.status!=="validated"){outcome={kind:"not_committable"};return;}
    let importedRows=0,duplicateRows=0;
    for(const row of batch.rows as any[]){
